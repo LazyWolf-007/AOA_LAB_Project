@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Route Optimizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-route"></i> Delivery Route Optimizer</h1>
+            <p>Compare Greedy, Dynamic Programming, and Branch & Bound algorithms for optimal delivery route assignment</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Input Section -->
+            <section class="card input-section">
+                <h2><i class="fas fa-map-marker-alt"></i> Delivery Points Configuration</h2>
+                
+                <div class="config-row">
+                    <div class="input-group">
+                        <label for="numDrivers">Number of Drivers:</label>
+                        <input type="number" id="numDrivers" min="1" max="10" value="2">
+                    </div>
+                    <button id="addPointBtn" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Add Point
+                    </button>
+                </div>
+
+                <div class="points-table-container">
+                    <table id="pointsTable" class="points-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Latitude</th>
+                                <th>Longitude</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Points will be added dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="actions-row">
+                    <button id="generateMatrixBtn" class="btn btn-secondary">
+                        <i class="fas fa-calculator"></i> Generate Distance Matrix
+                    </button>
+                    <button id="loadSampleBtn" class="btn btn-outline">
+                        <i class="fas fa-download"></i> Load Sample Data
+                    </button>
+                </div>
+            </section>
+
+            <!-- Algorithm Selection -->
+            <section class="card algorithm-section">
+                <h2><i class="fas fa-cogs"></i> Algorithm Selection</h2>
+                <div class="algorithm-buttons">
+                    <button id="runGreedyBtn" class="btn btn-algorithm greedy" disabled>
+                        <i class="fas fa-bolt"></i> Run Greedy
+                    </button>
+                    <button id="runDPBtn" class="btn btn-algorithm dp" disabled>
+                        <i class="fas fa-brain"></i> Run DP
+                    </button>
+                    <button id="runBBBtn" class="btn btn-algorithm bb" disabled>
+                        <i class="fas fa-search"></i> Run Branch & Bound
+                    </button>
+                    <button id="compareAllBtn" class="btn btn-compare" disabled>
+                        <i class="fas fa-balance-scale"></i> Compare All
+                    </button>
+                </div>
+            </section>
+
+            <!-- Distance Matrix Section -->
+            <section class="card" id="matrixSection" style="display: none;">
+                <h2><i class="fas fa-table"></i> Distance Matrix</h2>
+                <div id="matrixContent"></div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="card results-section" id="resultsSection" style="display: none;">
+                <h2><i class="fas fa-chart-line"></i> Algorithm Results</h2>
+                <div id="resultsContent">
+                    <!-- Results will be populated dynamically -->
+                </div>
+            </section>
+
+            <!-- Comparison Section -->
+            <section class="card comparison-section" id="comparisonSection" style="display: none;">
+                <h2><i class="fas fa-trophy"></i> Algorithm Comparison</h2>
+                <div id="comparisonContent">
+                    <!-- Comparison will be populated dynamically -->
+                </div>
+            </section>
+
+            <!-- History Section -->
+            <section class="card history-section">
+                <h2><i class="fas fa-history"></i> Execution History</h2>
+                <button id="loadHistoryBtn" class="btn btn-outline">
+                    <i class="fas fa-refresh"></i> Load History
+                </button>
+                <div id="historyContent">
+                    <!-- History will be populated dynamically -->
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Running algorithm...</p>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
