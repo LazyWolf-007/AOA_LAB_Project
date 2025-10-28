@@ -77,6 +77,23 @@ class AlgorithmWrapper:
         ]
         self.lib.branch_bound_algorithm.restype = ctypes.POINTER(AlgorithmResult)
         
+        # Setup TSP function
+        class TSPResult(ctypes.Structure):
+            _fields_ = [
+                ("path", ctypes.c_int * 15),  # MAX_POINTS = 15
+                ("n", ctypes.c_int),
+                ("cost", ctypes.c_double)
+            ]
+        
+        self.TSPResult = TSPResult
+        
+        self.lib.tsp_dp.argtypes = [
+            ctypes.POINTER(ctypes.c_double * (15 * 15)),  # dist[MAX_POINTS][MAX_POINTS]
+            ctypes.c_int,  # n
+            ctypes.c_int   # start_point
+        ]
+        self.lib.tsp_dp.restype = TSPResult
+        
         # Setup free_result function
         self.lib.free_result.argtypes = [ctypes.POINTER(AlgorithmResult)]
         self.lib.free_result.restype = None
@@ -199,3 +216,79 @@ class AlgorithmWrapper:
         self.lib.free_result(c_result)
         
         return result
+    
+    def run_full_tsp(self, distance_matrix, num_points):
+        """Single driver: TSP on ALL points"""
+        if num_points > 15:
+            raise ValueError("TSP can only handle up to 15 points")
+        
+        # Convert to 2D array format for C
+        c_distance_matrix = (ctypes.c_double * (15 * 15))()
+        for i in range(num_points):
+            for j in range(num_points):
+                c_distance_matrix[i * 15 + j] = distance_matrix[i][j] if i < len(distance_matrix) and j < len(distance_matrix[i]) else 0.0
+        
+        # Call C function
+        c_result = self.lib.tsp_dp(
+            ctypes.byref(c_distance_matrix),
+            ctypes.c_int(num_points),
+            ctypes.c_int(0)  # Start from point 0 (depot)
+        )
+        
+        # Convert result to Python
+        path = []
+        for i in range(c_result.n):
+            path.append(c_result.path[i])
+        
+        return {
+            'path': path,
+            'n': c_result.n,
+            'cost': c_result.cost
+        }
+    
+    def run_tsp_per_driver(self, distance_matrix, driver_points_list):
+        """Multi driver: TSP on each driver's subset"""
+        results = []
+        
+        for driver_id, point_indices in enumerate(driver_points_list):
+            # Extract submatrix for this driver's points
+            subset_size = len(point_indices)
+            if subset_size == 0:
+                continue
+            
+            if subset_size > 15:
+                raise ValueError(f"TSP can only handle up to 15 points, got {subset_size}")
+            
+            # Create submatrix
+            submatrix = [[0.0 for _ in range(subset_size)] for _ in range(subset_size)]
+            for i in range(subset_size):
+                for j in range(subset_size):
+                    orig_i = point_indices[i]
+                    orig_j = point_indices[j]
+                    submatrix[i][j] = distance_matrix[orig_i][orig_j]
+            
+            # Convert to C format
+            c_distance_matrix = (ctypes.c_double * (15 * 15))()
+            for i in range(subset_size):
+                for j in range(subset_size):
+                    c_distance_matrix[i * 15 + j] = submatrix[i][j]
+            
+            # Call C function (start from point 0 in subset, which is depot)
+            c_result = self.lib.tsp_dp(
+                ctypes.byref(c_distance_matrix),
+                ctypes.c_int(subset_size),
+                ctypes.c_int(0)  # Start from first point (depot)
+            )
+            
+            # Convert result to Python
+            path = []
+            for i in range(c_result.n):
+                # Map back to original point indices
+                path.append(point_indices[c_result.path[i]])
+            
+            results.append({
+                'route': path,
+                'distance': c_result.cost
+            })
+        
+        return results

@@ -20,14 +20,14 @@ ifdef OS
 endif
 
 # Source files
-SOURCES = greedy.c dp.c branch_bound.c
+SOURCES = greedy.c dp.c branch_bound.c tsp.c
 OBJECTS = $(SOURCES:.c=.o)
 
 # Build target
 all: $(LIB)
 
 $(LIB): $(OBJECTS)
-	$(CC) $(LDFLAGS) -o $@ $^
+	$(CC) $(LDFLAGS) -o $@ $^ -lm
 
 %.o: %.c algorithms.h
 	$(CC) $(CFLAGS) -c $< -o $@

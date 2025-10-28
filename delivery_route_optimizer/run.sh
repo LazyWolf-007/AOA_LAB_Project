@@ -11,7 +11,8 @@ gcc -fPIC -Wall -O2 -c utils.c -o utils.o
 gcc -fPIC -Wall -O2 -c greedy.c -o greedy.o
 gcc -fPIC -Wall -O2 -c dp.c -o dp.o
 gcc -fPIC -Wall -O2 -c branch_bound.c -o branch_bound.o
-gcc -shared -o algorithms.so utils.o greedy.o dp.o branch_bound.o
+gcc -fPIC -Wall -O2 -c tsp.c -o tsp.o
+gcc -shared -o algorithms.so utils.o greedy.o dp.o branch_bound.o tsp.o -lm
 
 if [ -f algorithms.so ]; then
     echo "✓ C algorithms compiled successfully"

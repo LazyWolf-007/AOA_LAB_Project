@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Delivery Route Optimizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
@@ -55,6 +58,23 @@
                 </div>
             </section>
 
+            <!-- Mode Selection -->
+            <section class="card mode-section">
+                <h2><i class="fas fa-toggle-on"></i> Operating Mode</h2>
+                <div class="mode-selector" style="margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 10px; border-left: 4px solid #6b46c1;">
+                    <div class="mode-buttons">
+                        <label class="mode-btn active">
+                            <input type="radio" name="mode" value="single" checked>
+                            <i class="fas fa-truck"></i> Single Driver (Pure TSP)
+                        </label>
+                        <label class="mode-btn">
+                            <input type="radio" name="mode" value="multi">
+                            <i class="fas fa-trucks"></i> Multi Driver (Assignment + TSP)
+                        </label>
+                    </div>
+                </div>
+            </section>
+            
             <!-- Algorithm Selection -->
             <section class="card algorithm-section">
                 <h2><i class="fas fa-cogs"></i> Algorithm Selection</h2>
@@ -71,7 +91,16 @@
                     <button id="compareAllBtn" class="btn btn-compare" disabled>
                         <i class="fas fa-balance-scale"></i> Compare All
                     </button>
+                    <button id="runTSPBtn" class="btn btn-primary" disabled>
+                        <i class="fas fa-route"></i> Run TSP
+                    </button>
                 </div>
+            </section>
+
+            <!-- Distance Matrix Section -->
+            <section class="card" id="matrixSection" style="display: none;">
+                <h2><i class="fas fa-table"></i> Distance Matrix</h2>
+                <div id="matrixContent"></div>
             </section>
 
             <!-- Results Section -->

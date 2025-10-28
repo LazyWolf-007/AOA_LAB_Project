@@ -1,6 +1,8 @@
 #include "algorithms.h"
+#include "tsp.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <float.h>
 
 int main() {
     printf("Testing C Algorithms Library\n");
@@ -82,5 +84,27 @@ int main() {
     }
     
     printf("\nTest completed successfully!\n");
+    
+    // Test TSP algorithm
+    printf("\nRunning TSP Algorithm...\n");
+    double tsp_matrix[MAX_POINTS][MAX_POINTS] = {
+        {0, 10, 15, 20},
+        {10, 0, 35, 25},
+        {15, 35, 0, 30},
+        {20, 25, 30, 0}
+    };
+    
+    TSPResult tsp_result = tsp_dp(tsp_matrix, 4, 0);
+    if (tsp_result.cost < DBL_MAX) {
+        printf("TSP - Total Cost: %.2f\n", tsp_result.cost);
+        printf("Optimal Path: ");
+        for (int i = 0; i < tsp_result.n; i++) {
+            printf("%d ", tsp_result.path[i]);
+        }
+        printf("(returning to 0)\n");
+    } else {
+        printf("TSP algorithm failed!\n");
+    }
+    
     return 0;
 }

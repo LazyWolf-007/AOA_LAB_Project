@@ -4,7 +4,8 @@ A hybrid delivery route optimization system combining C algorithms with a Python
 
 ## Features
 
-- **Three Optimization Algorithms**: Greedy, Dynamic Programming, and Branch & Bound
+- **Four Optimization Modes**: Greedy, Dynamic Programming, Branch & Bound, and TSP (Held-Karp)
+- **Two Operating Modes**: Single Driver (Pure TSP) and Multi Driver (Assignment + TSP per driver)
 - **Real-time Comparison**: Side-by-side performance metrics
 - **Interactive Web Interface**: Modern, responsive UI
 - **C-Python Integration**: High-performance C algorithms with Python web backend
@@ -163,6 +164,13 @@ The application will be available at `http://localhost:5000`
 - **Space Complexity**: O(n)
 - **Best For**: Small to medium problems, optimal solutions
 
+### TSP (Held-Karp)
+- **Approach**: Dynamic programming for exact TSP solution
+- **Time Complexity**: O(n²2ⁿ)
+- **Space Complexity**: O(n2ⁿ)
+- **Best For**: Small problems (n ≤ 15) requiring optimal route
+- **Modes**: Single driver (pure TSP) or Multi driver (TSP per driver subset)
+
 ## API Endpoints
 
 - `GET /` - Main application page
@@ -172,6 +180,7 @@ The application will be available at `http://localhost:5000`
 - `POST /api/run/dp` - Execute DP algorithm
 - `POST /api/run/bb` - Execute Branch & Bound
 - `POST /api/run/all` - Run all three and compare
+- `POST /api/run/tsp` - Run TSP mode (single or multi driver)
 - `GET /api/results` - Get historical results
 
 ## Performance Metrics
@@ -189,6 +198,10 @@ The application will be available at `http://localhost:5000`
 cd c_algorithms
 make test
 ```
+
+### TSP Testing
+
+The TSP implementation uses the Held-Karp algorithm with O(n²2ⁿ) time complexity, suitable for up to 15 points.
 
 ### Python Integration Testing
 

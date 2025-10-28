@@ -2,6 +2,7 @@
 let points = [];
 let distanceMatrix = [];
 let currentResults = {};
+let currentMode = 'single'; // 'single' or 'multi'
 
 // DOM elements
 const numDriversInput = document.getElementById('numDrivers');
@@ -13,6 +14,7 @@ const runGreedyBtn = document.getElementById('runGreedyBtn');
 const runDPBtn = document.getElementById('runDPBtn');
 const runBBBtn = document.getElementById('runBBBtn');
 const compareAllBtn = document.getElementById('compareAllBtn');
+const runTSPBtn = document.getElementById('runTSPBtn');
 const loadHistoryBtn = document.getElementById('loadHistoryBtn');
 const resultsSection = document.getElementById('resultsSection');
 const resultsContent = document.getElementById('resultsContent');
@@ -31,7 +33,16 @@ document.addEventListener('DOMContentLoaded', function() {
     runDPBtn.addEventListener('click', () => runAlgorithm('dp'));
     runBBBtn.addEventListener('click', () => runAlgorithm('bb'));
     compareAllBtn.addEventListener('click', compareAllAlgorithms);
+    runTSPBtn.addEventListener('click', runTSPMode);
     loadHistoryBtn.addEventListener('click', loadHistory);
+    
+    // Listen for mode change
+    document.querySelectorAll('input[name="mode"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            currentMode = this.value;
+            updateUIForMode();
+        });
+    });
     
     // Add initial point
     addDeliveryPoint();
@@ -102,6 +113,13 @@ function updateAlgorithmButtons() {
     runDPBtn.disabled = !canRun;
     runBBBtn.disabled = !canRun;
     compareAllBtn.disabled = !canRun;
+    runTSPBtn.disabled = !canRun;
+}
+
+// Update UI based on mode
+function updateUIForMode() {
+    // Update button labels or visibility based on mode if needed
+    // For now, we'll just keep the same UI but change functionality
 }
 
 // Generate distance matrix
@@ -244,6 +262,54 @@ async function runAlgorithm(algorithmName) {
     }
 }
 
+// Run TSP mode
+async function runTSPMode() {
+    if (points.length < 2) {
+        showToast('Please add at least 2 delivery points', 'warning');
+        return;
+    }
+    
+    const numDrivers = parseInt(numDriversInput.value);
+    if (numDrivers < 1 || numDrivers >= points.length) {
+        showToast('Invalid number of drivers', 'warning');
+        return;
+    }
+    
+    showLoading(`Running TSP in ${currentMode} mode...`);
+    
+    try {
+        const response = await fetch('/api/run/tsp', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ 
+                mode: currentMode,
+                num_drivers: numDrivers 
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error('Failed to run TSP mode');
+        }
+        
+        const result = await response.json();
+        
+        if (currentMode === 'single') {
+            displaySingleDriverTSPResult(result);
+        } else {
+            displayMultiDriverTSPResult(result);
+        }
+        
+        showToast('TSP mode completed successfully', 'success');
+        
+    } catch (error) {
+        showToast(`Error: ${error.message}`, 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
 // Compare all algorithms
 async function compareAllAlgorithms() {
     if (points.length < 2) {
@@ -349,6 +415,118 @@ function displayResults(result, algorithmName) {
             </tbody>
         </table>
     `;
+    
+    resultsContent.innerHTML = html;
+}
+
+// Display single driver TSP result
+function displaySingleDriverTSPResult(result) {
+    resultsSection.style.display = 'block';
+    
+    // Build route string
+    const routePoints = result.route.map(index => {
+        const point = points[index];
+        return point ? point.name : `Point ${index}`;
+    }).join(' → ');
+    
+    let html = `
+        <div class="algorithm-header">
+            <h3>TSP (Held-Karp) - Single Driver Mode</h3>
+        </div>
+        
+        <div class="metrics-row">
+            <div class="metric-card">
+                <span class="metric-label">Total Distance:</span>
+                <span class="metric-value">${result.total_distance.toFixed(2)}</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Execution Time:</span>
+                <span class="metric-value">${result.execution_time_ms.toFixed(3)} ms</span>
+            </div>
+        </div>
+        
+        <div class="route-display">
+            <h4>Optimal Route:</h4>
+            <p>${routePoints}</p>
+        </div>
+    `;
+    
+    resultsContent.innerHTML = html;
+}
+
+// Display multi driver TSP result
+function displayMultiDriverTSPResult(data) {
+    resultsSection.style.display = 'block';
+    
+    let html = `
+        <div class="algorithm-header">
+            <h3>TSP (Held-Karp) - Multi Driver Mode</h3>
+        </div>
+    `;
+    
+    // Display results for each algorithm
+    for (const [algoName, result] of Object.entries(data.algorithms)) {
+        if (result.error) {
+            html += `
+                <div class="algorithm-result">
+                    <h4>${algoName.toUpperCase()} Algorithm</h4>
+                    <p class="text-error">Error: ${result.error}</p>
+                </div>
+            `;
+            continue;
+        }
+        
+        html += `
+            <div class="algorithm-result">
+                <h4>${algoName.toUpperCase()} Algorithm</h4>
+                <div class="metrics-row">
+                    <div class="metric-card">
+                        <span class="metric-label">Total Distance:</span>
+                        <span class="metric-value">${result.total_distance.toFixed(2)}</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Execution Time:</span>
+                        <span class="metric-value">${result.execution_time_ms.toFixed(3)} ms</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Fairness Score:</span>
+                        <span class="metric-value">${(result.fairness_score * 100).toFixed(1)}%</span>
+                    </div>
+                </div>
+                
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Driver ID</th>
+                            <th>Route</th>
+                            <th>Distance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+        
+        result.drivers.forEach((driver, index) => {
+            // Build route string
+            const routePoints = driver.route.map(pointId => {
+                const point = points.find(p => p.id === pointId);
+                return point ? point.name : `Point ${pointId}`;
+            }).join(' → ');
+            
+            html += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td>${routePoints}</td>
+                            <td>${driver.distance.toFixed(2)}</td>
+                        </tr>
+            `;
+        });
+        
+        html += `
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
     
     resultsContent.innerHTML = html;
 }

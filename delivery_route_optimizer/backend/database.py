@@ -122,26 +122,27 @@ class Database:
         return True
     
     def get_distance_matrix(self):
-        """Retrieve distance matrix as 2D array"""
+        """Retrieve distance matrix as 2D array with robust ID-index mapping"""
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
         
-        # Get points count
-        cursor.execute('SELECT COUNT(*) FROM delivery_points')
-        num_points = cursor.fetchone()[0]
+        # Fetch ordered point IDs to build a contiguous index mapping
+        cursor.execute('SELECT id FROM delivery_points ORDER BY id')
+        point_ids = [row[0] for row in cursor.fetchall()]
+        num_points = len(point_ids)
+        id_to_index = {pid: idx for idx, pid in enumerate(point_ids)}
         
         # Initialize matrix
         matrix = [[0.0 for _ in range(num_points)] for _ in range(num_points)]
         
-        # Fill matrix
+        # Fill matrix using mapping (handles non-contiguous/autoincrement gaps safely)
         cursor.execute('SELECT point1_id, point2_id, distance FROM distance_matrix')
-        for row in cursor.fetchall():
-            point1_id, point2_id, distance = row
-            # Convert to 0-based indices
-            idx1 = point1_id - 1
-            idx2 = point2_id - 1
-            matrix[idx1][idx2] = distance
-            matrix[idx2][idx1] = distance  # Symmetric matrix
+        for point1_id, point2_id, distance in cursor.fetchall():
+            if point1_id in id_to_index and point2_id in id_to_index:
+                i = id_to_index[point1_id]
+                j = id_to_index[point2_id]
+                matrix[i][j] = distance
+                matrix[j][i] = distance
         
         conn.close()
         return matrix
@@ -205,6 +206,22 @@ class Database:
             return 1.0
         
         distances = [route['total_distance'] for route in routes]
+        mean = sum(distances) / len(distances)
+        
+        if mean == 0:
+            return 1.0
+        
+        variance = sum((d - mean) ** 2 for d in distances) / len(distances)
+        std_dev = variance ** 0.5
+        
+        return max(0.0, 1.0 - (std_dev / mean))
+    
+    def calculate_fairness_score_from_routes(self, driver_routes):
+        """Calculate fairness score from driver routes (1 - std_dev / mean)"""
+        if len(driver_routes) <= 1:
+            return 1.0
+        
+        distances = [route['distance'] for route in driver_routes]
         mean = sum(distances) / len(distances)
         
         if mean == 0:
